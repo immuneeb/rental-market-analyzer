@@ -1,0 +1,1971 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ZIP Code Investment Analysis</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+        
+        .info-icon {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            background: rgba(255,255,255,0.2);
+            font-size: 10px;
+            margin-left: 4px;
+            cursor: help;
+            position: relative;
+        }
+        
+        .info-icon:hover {
+            background: rgba(74, 158, 255, 0.5);
+            z-index: 99999;
+        }
+        
+        .tooltip {
+            display: none;
+            position: fixed;
+            background: #1a1a2e;
+            border: 1px solid #4a9eff;
+            border-radius: 6px;
+            padding: 10px 12px;
+            width: 280px;
+            font-size: 11px;
+            font-weight: normal;
+            text-align: left;
+            color: #ddd;
+            z-index: 99999;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.7);
+            white-space: normal;
+            line-height: 1.4;
+            pointer-events: none;
+        }
+        
+        .tooltip::after {
+            content: '';
+            position: absolute;
+            top: 100%;
+            left: 50%;
+            transform: translateX(-50%);
+            border: 6px solid transparent;
+            border-top-color: #4a9eff;
+        }
+        
+        .tooltip-title {
+            font-weight: bold;
+            color: #4a9eff;
+            margin-bottom: 4px;
+        }
+        
+        .tooltip-source {
+            color: #888;
+            font-size: 10px;
+            margin-top: 6px;
+            border-top: 1px solid #333;
+            padding-top: 4px;
+        }
+        
+        .tooltip-source a {
+            color: #4a9eff;
+            text-decoration: none;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+            background: #1a1a2e;
+            color: #eee;
+            padding: 20px;
+        }
+        
+        h1 {
+            text-align: center;
+            margin-bottom: 10px;
+            color: #fff;
+        }
+        
+        .subtitle {
+            text-align: center;
+            color: #888;
+            margin-bottom: 20px;
+        }
+        
+        .collapsible-section {
+            background: #16213e;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            overflow: hidden;
+        }
+        
+        .section-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 15px;
+            cursor: pointer;
+            background: #0f3460;
+            user-select: none;
+        }
+        
+        .section-header:hover {
+            background: #1a4a7a;
+        }
+        
+        .section-header h3 {
+            font-size: 14px;
+            color: #fff;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .section-header .toggle-icon {
+            font-size: 12px;
+            transition: transform 0.2s;
+        }
+        
+        .section-header.collapsed .toggle-icon {
+            transform: rotate(-90deg);
+        }
+        
+        .section-content {
+            padding: 15px;
+            max-height: 500px;
+            overflow: hidden;
+            transition: max-height 0.3s ease, padding 0.3s ease;
+        }
+        
+        .section-content.collapsed {
+            max-height: 0;
+            padding: 0 15px;
+        }
+        
+        .controls {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+        
+        .control-group {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            background: #0f0f23;
+            padding: 6px 10px;
+            border-radius: 4px;
+        }
+        
+        .control-group label {
+            color: #aaa;
+            font-size: 12px;
+            white-space: nowrap;
+        }
+        
+        input, select {
+            padding: 6px 10px;
+            border: 1px solid #333;
+            border-radius: 4px;
+            background: #1a1a2e;
+            color: #fff;
+            font-size: 12px;
+        }
+        
+        input:focus, select:focus {
+            outline: none;
+            border-color: #4a9eff;
+        }
+        
+        input[type="number"] {
+            width: 70px;
+        }
+        
+        #searchInput {
+            width: 200px;
+        }
+        
+        button {
+            padding: 6px 14px;
+            background: #4a9eff;
+            border: none;
+            border-radius: 4px;
+            color: white;
+            cursor: pointer;
+            font-size: 12px;
+        }
+        
+        button:hover {
+            background: #3a8eef;
+        }
+        
+        .column-checkboxes {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+        
+        .column-checkboxes label {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 11px;
+            color: #aaa;
+            cursor: pointer;
+            padding: 4px 8px;
+            background: #0f0f23;
+            border-radius: 4px;
+        }
+        
+        .column-checkboxes label:hover {
+            background: #1a1a3e;
+        }
+        
+        .filter-summary {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            align-items: center;
+        }
+        
+        .filter-badge {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            background: #0f0f23;
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+        }
+        
+        .filter-badge .count {
+            background: #4a9eff;
+            color: #fff;
+            padding: 2px 8px;
+            border-radius: 10px;
+            font-weight: bold;
+        }
+        
+        .filter-badge.highlight {
+            background: #1a4a7a;
+            border: 1px solid #4a9eff;
+        }
+        
+        .table-container {
+            overflow-x: auto;
+            background: #16213e;
+            border-radius: 8px;
+            max-height: calc(100vh - 200px);
+            overflow-y: auto;
+        }
+        
+        table {
+            border-collapse: separate;
+            border-spacing: 0;
+            font-size: 12px;
+            table-layout: auto;
+            width: max-content;
+        }
+        
+        th {
+            background: #0f3460;
+            color: #fff;
+            padding: 10px 8px;
+            text-align: center;
+            position: sticky;
+            top: 0;
+            cursor: pointer;
+            white-space: nowrap;
+            border-bottom: 2px solid #4a9eff;
+            z-index: 10;
+            min-width: 70px;
+            max-width: 140px;
+        }
+        
+        th:hover {
+            background: #1a4a7a;
+        }
+        
+        th .sort-arrow {
+            margin-left: 4px;
+            opacity: 0.5;
+            font-size: 10px;
+        }
+        
+        th.sorted .sort-arrow {
+            opacity: 1;
+        }
+        
+        .us-avg-row {
+            background: #0f3460 !important;
+            font-weight: bold;
+            position: sticky;
+            top: 38px;
+            z-index: 9;
+        }
+        
+        .us-avg-row td {
+            padding: 8px;
+            border-bottom: 2px solid #4a9eff;
+            color: #ffd700;
+            text-align: center;
+        }
+        
+        .pinned-row {
+            background: #2a1a4a !important;
+            font-weight: 500;
+            position: sticky;
+            z-index: 8;
+        }
+        
+        .pinned-row td {
+            padding: 8px;
+            border-bottom: 1px solid #8a4fff;
+            text-align: center;
+        }
+        
+        .pinned-row td:first-child {
+            color: #b388ff;
+        }
+        
+        .unpin-btn {
+            background: transparent;
+            border: none;
+            color: #ff6b6b;
+            cursor: pointer;
+            font-size: 12px;
+            padding: 0 4px;
+            margin-right: 4px;
+        }
+        
+        .unpin-btn:hover {
+            color: #ff4444;
+        }
+        
+        .pin-btn {
+            background: transparent;
+            border: none;
+            color: #888;
+            cursor: pointer;
+            font-size: 11px;
+            padding: 0 4px;
+        }
+        
+        .pin-btn:hover {
+            color: #b388ff;
+        }
+        
+        .copy-btn {
+            background: transparent;
+            border: none;
+            color: #888;
+            cursor: pointer;
+            font-size: 11px;
+            padding: 0 4px;
+            margin-left: 4px;
+        }
+        
+        .copy-btn:hover {
+            color: #4a9eff;
+        }
+        
+        .copy-toast {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: #4a9eff;
+            color: white;
+            padding: 12px 20px;
+            border-radius: 6px;
+            font-size: 13px;
+            z-index: 99999;
+            animation: fadeInOut 2s ease-in-out;
+        }
+        
+        @keyframes fadeInOut {
+            0% { opacity: 0; transform: translateY(10px); }
+            15% { opacity: 1; transform: translateY(0); }
+            85% { opacity: 1; transform: translateY(0); }
+            100% { opacity: 0; transform: translateY(-10px); }
+        }
+        
+        /* AI Recommendation Modal */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.8);
+            z-index: 100000;
+            overflow-y: auto;
+            padding: 40px 20px;
+        }
+        
+        .modal-content {
+            background: #1a1a2e;
+            max-width: 900px;
+            margin: 0 auto;
+            border-radius: 12px;
+            border: 1px solid #4a9eff;
+            overflow: hidden;
+        }
+        
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 20px;
+            background: #0f3460;
+            border-bottom: 1px solid #4a9eff;
+        }
+        
+        .modal-header h2 {
+            color: #fff;
+            font-size: 18px;
+        }
+        
+        .modal-close {
+            background: none;
+            border: none;
+            color: #fff;
+            font-size: 24px;
+            cursor: pointer;
+            padding: 0 10px;
+        }
+        
+        .modal-close:hover {
+            color: #ff6b6b;
+        }
+        
+        .modal-body {
+            padding: 20px;
+        }
+        
+        .modal-section {
+            margin-bottom: 20px;
+        }
+        
+        .modal-section h3 {
+            color: #4a9eff;
+            font-size: 14px;
+            margin-bottom: 10px;
+            padding-bottom: 5px;
+            border-bottom: 1px solid #333;
+        }
+        
+        .modal-section pre {
+            white-space: pre-wrap;
+            font-family: inherit;
+            font-size: 13px;
+            line-height: 1.6;
+            color: #ddd;
+        }
+        
+        .modal-text {
+            font-size: 14px;
+            line-height: 1.6;
+            color: #ddd;
+        }
+        
+        .modal-text h3.section-header {
+            color: #4a9eff;
+            font-size: 16px;
+            margin: 20px 0 10px 0;
+            border-bottom: 1px solid #4a9eff;
+            padding-bottom: 6px;
+        }
+        
+        .modal-text h3.section-header:first-child {
+            margin-top: 0;
+        }
+        
+        .modal-text h4 {
+            color: #82e0aa;
+            font-size: 14px;
+            margin: 14px 0 6px 0;
+        }
+        
+        .modal-text strong {
+            color: #ffd700;
+        }
+        
+        .modal-text em {
+            color: #b0b0b0;
+            font-style: italic;
+        }
+        
+        .modal-text .bullet {
+            color: #4a9eff;
+            font-weight: bold;
+            margin-left: 10px;
+        }
+        
+        .rec-badge {
+            display: inline-block;
+            padding: 4px 10px;
+            border-radius: 12px;
+            font-size: 11px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        
+        .rec-badge.rec-cashflow { background: #2ecc71; color: #000; font-weight: bold; }
+        .rec-badge.rec-appreciation { background: #3498db; color: #fff; font-weight: bold; }
+        .rec-badge.rec-close { background: #f1c40f; color: #000; }
+        .rec-badge.rec-eliminated { background: #7f8c8d; color: #fff; }
+        .rec-badge.not-eval { background: #555; color: #aaa; }
+        .rec-badge.needs-review { background: #e74c3c; color: #fff; }
+        
+        /* User tagging styles */
+        .user-tag-badge {
+            display: inline-block;
+            padding: 3px 8px;
+            border-radius: 10px;
+            font-size: 10px;
+            font-weight: bold;
+            margin-left: 6px;
+        }
+        .user-tag-badge.shortlist { background: #f1c40f; color: #000; }
+        .user-tag-badge.eliminated { background: #7f8c8d; color: #fff; text-decoration: line-through; }
+        
+        .tagging-section {
+            background: #0f3460;
+            border-radius: 8px;
+            padding: 15px;
+            margin-top: 15px;
+        }
+        
+        .tagging-section h4 {
+            color: #4a9eff;
+            font-size: 13px;
+            margin-bottom: 10px;
+        }
+        
+        .tag-buttons {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 12px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+        
+        .tag-btn {
+            padding: 8px 16px;
+            border: 2px solid transparent;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 12px;
+            font-weight: bold;
+            transition: all 0.2s;
+        }
+        
+        .tag-btn.shortlist-btn {
+            background: #2c3e50;
+            color: #f1c40f;
+            border-color: #f1c40f;
+        }
+        .tag-btn.shortlist-btn:hover, .tag-btn.shortlist-btn.active {
+            background: #f1c40f;
+            color: #000;
+        }
+        
+        .tag-btn.eliminated-btn {
+            background: #2c3e50;
+            color: #95a5a6;
+            border-color: #7f8c8d;
+        }
+        .tag-btn.eliminated-btn:hover, .tag-btn.eliminated-btn.active {
+            background: #7f8c8d;
+            color: #fff;
+        }
+        
+        .tag-btn.clear-btn {
+            background: transparent;
+            color: #e74c3c;
+            border-color: #e74c3c;
+            padding: 6px 12px;
+            font-size: 11px;
+        }
+        .tag-btn.clear-btn:hover {
+            background: #e74c3c;
+            color: #fff;
+        }
+        
+        .note-input {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #333;
+            border-radius: 4px;
+            background: #1a1a2e;
+            color: #fff;
+            font-size: 12px;
+            resize: vertical;
+            min-height: 60px;
+        }
+        
+        .note-input:focus {
+            outline: none;
+            border-color: #4a9eff;
+        }
+        
+        .current-tag-display {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 8px 12px;
+            background: rgba(255,255,255,0.05);
+            border-radius: 6px;
+            margin-bottom: 10px;
+        }
+        
+        .current-tag-display .label {
+            color: #888;
+            font-size: 11px;
+        }
+        
+        .export-tags-btn {
+            background: #27ae60;
+            color: white;
+            border: none;
+            padding: 6px 12px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 11px;
+            margin-left: auto;
+        }
+        
+        .export-tags-btn:hover {
+            background: #2ecc71;
+        }
+        
+        .tag-stats {
+            display: flex;
+            gap: 15px;
+            font-size: 11px;
+            color: #888;
+        }
+        
+        td {
+            padding: 8px;
+            border-bottom: 1px solid #2a2a4a;
+            white-space: nowrap;
+            text-align: center;
+            min-width: 70px;
+            max-width: 140px;
+            width: auto;
+        }
+        
+        /* Sticky first two columns (ZIP and City) */
+        td:nth-child(1) {
+            position: sticky;
+            left: 0;
+            background: #0f3460 !important;
+            z-index: 5;
+            min-width: 90px;
+            max-width: 90px;
+            width: 90px;
+        }
+        
+        td:nth-child(2) {
+            position: sticky;
+            left: 90px;
+            background: #0f3460 !important;
+            z-index: 5;
+            min-width: 120px;
+            max-width: 120px;
+            width: 120px;
+            box-shadow: 2px 0 4px rgba(0,0,0,0.3);
+        }
+        
+        th:nth-child(1) {
+            position: sticky;
+            left: 0;
+            background: #0f3460 !important;
+            z-index: 15;
+            min-width: 90px;
+            max-width: 90px;
+            width: 90px;
+        }
+        
+        th:nth-child(2) {
+            position: sticky;
+            left: 90px;
+            background: #0f3460 !important;
+            z-index: 15;
+            min-width: 120px;
+            max-width: 120px;
+            width: 120px;
+            box-shadow: 2px 0 4px rgba(0,0,0,0.3);
+        }
+        
+        /* State column (3rd) */
+        th:nth-child(3), td:nth-child(3) {
+            min-width: 50px;
+            max-width: 50px;
+            width: 50px;
+        }
+        
+        /* AI Recommendation column (4th) */
+        th:nth-child(4), td:nth-child(4) {
+            min-width: 140px;
+            max-width: 160px;
+        }
+        
+        tbody tr:hover td:nth-child(1), tbody tr:hover td:nth-child(2) {
+            background: #1a4a7a !important;
+        }
+        
+        .us-avg-row td:nth-child(1), .us-avg-row td:nth-child(2) {
+            background: #0f3460 !important;
+        }
+        
+        .pinned-row td:nth-child(1), .pinned-row td:nth-child(2) {
+            background: #2a1a4a !important;
+        }
+        
+        
+        tr:hover {
+            background: rgba(74, 158, 255, 0.1);
+        }
+        
+        .text-cell {
+            color: #ccc;
+        }
+        
+        .numeric-cell {
+            font-family: 'Monaco', 'Consolas', monospace;
+        }
+        
+        .hidden {
+            display: none;
+        }
+        
+        .loading {
+            text-align: center;
+            padding: 50px;
+            color: #888;
+        }
+        
+        .legend {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 15px;
+            font-size: 12px;
+            color: #888;
+        }
+        
+        .legend-bar {
+            width: 150px;
+            height: 16px;
+            background: linear-gradient(to right, #ff6666, #ffff88, #ffffff, #88ff88, #00cc00);
+            border-radius: 3px;
+        }
+        
+        .quick-stats {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 15px;
+            flex-wrap: wrap;
+        }
+        
+        .quick-stat {
+            background: #0f3460;
+            padding: 10px 15px;
+            border-radius: 6px;
+            text-align: center;
+        }
+        
+        .quick-stat .value {
+            font-size: 20px;
+            font-weight: bold;
+            color: #4a9eff;
+        }
+        
+        .quick-stat .label {
+            font-size: 11px;
+            color: #888;
+        }
+    </style>
+</head>
+<body>
+    <h1>🏠 ZIP Code Investment Analysis</h1>
+    <p class="subtitle">Master data with 40 columns • Color-graded relative to US averages</p>
+    
+    <div class="quick-stats">
+        <div class="quick-stat">
+            <div class="value" id="filteredCount">-</div>
+            <div class="label">Matching ZIPs</div>
+        </div>
+        <div class="quick-stat">
+            <div class="value" id="totalCount">-</div>
+            <div class="label">Total ZIPs</div>
+        </div>
+        <div class="quick-stat">
+            <div class="value" id="avgCashFlow">-</div>
+            <div class="label">Avg Cash Flow ROI</div>
+        </div>
+        <div class="quick-stat">
+            <div class="value" id="avgTotalROI">-</div>
+            <div class="label">Avg Total ROI</div>
+        </div>
+        <div class="quick-stat" style="background: #2a1a4a;">
+            <div style="display: flex; align-items: center; gap: 6px;">
+                <input type="text" id="pinZipInput" placeholder="ZIP to pin" style="width: 80px; padding: 4px 8px; font-size: 12px;">
+                <button onclick="pinZipCode()" style="padding: 4px 10px; font-size: 11px;">📌 Pin</button>
+            </div>
+            <div class="label" style="margin-top: 4px;">Reference ZIPs: <span id="pinnedCount">0</span></div>
+        </div>
+        <div class="quick-stat" style="background: #1a3a1a;">
+            <div style="display: flex; align-items: center; gap: 10px;">
+                <div>
+                    <span style="color: #f1c40f;">⭐</span> <span id="shortlistCount">0</span>
+                </div>
+                <div>
+                    <span style="color: #7f8c8d;">🚫</span> <span id="eliminatedCount">0</span>
+                </div>
+            </div>
+            <div class="label" style="margin-top: 4px;">
+                <button onclick="exportUserTags()" class="export-tags-btn">📤 Export Tags</button>
+            </div>
+        </div>
+        <div class="legend" style="margin: 0; margin-left: auto;">
+            <span>Worse</span>
+            <div class="legend-bar"></div>
+            <span>Better</span>
+            <span style="margin-left: 15px;">|</span>
+            <span style="margin-left: 10px;">0%</span>
+            <div class="legend-bar" style="background: linear-gradient(to right, hsl(0,70%,75%), hsl(60,70%,75%), hsl(120,70%,75%), hsl(180,70%,75%), hsl(240,70%,75%), hsl(300,70%,75%));"></div>
+            <span>100%</span>
+            <span style="font-size: 10px; color: #888;">(Demographics)</span>
+            <span style="color: #ffd700; margin-left: 10px;">★ = US Avg</span>
+        </div>
+    </div>
+    
+    <!-- Filters Section -->
+    <div class="collapsible-section">
+        <div class="section-header" onclick="toggleSection(this)">
+            <h3><span class="toggle-icon">▼</span> Filters & Column Selection</h3>
+            <span style="font-size: 12px; color: #888;">Click to collapse</span>
+        </div>
+        <div class="section-content" id="filtersContent">
+            <div class="controls" style="margin-bottom: 15px;">
+                <div class="control-group">
+                    <label>🔍 Search:</label>
+                    <input type="text" id="searchInput" placeholder="ZIP, City, State...">
+                </div>
+                <button onclick="resetFilters()">Reset All</button>
+            </div>
+            
+            <div style="margin-bottom: 15px;">
+                <div style="color: #888; font-size: 12px; margin-bottom: 8px;">Numeric Filters (min/max):</div>
+                <div class="controls" id="numericFilters"></div>
+            </div>
+            
+            <div style="margin-bottom: 15px;">
+                <div style="color: #888; font-size: 12px; margin-bottom: 8px;">Category Filters:</div>
+                <div class="controls" id="categoryFilters"></div>
+            </div>
+            
+            <div>
+                <div style="color: #888; font-size: 12px; margin-bottom: 8px;">Toggle Columns:</div>
+                <div class="column-checkboxes" id="columnToggles"></div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Filter Summary Section -->
+    <div class="collapsible-section">
+        <div class="section-header" onclick="toggleSection(this)">
+            <h3><span class="toggle-icon">▼</span> Filter Summary</h3>
+            <span id="summaryQuick" style="font-size: 12px; color: #4a9eff;"></span>
+        </div>
+        <div class="section-content" id="summaryContent">
+            <div class="filter-summary" id="filterSummary"></div>
+        </div>
+    </div>
+    
+    <!-- AI Analysis Modal -->
+    <div class="modal-overlay" id="aiModal" onclick="closeModalOnOverlay(event)">
+        <div class="modal-content" onclick="event.stopPropagation()">
+            <div class="modal-header">
+                <h2 id="modalTitle">AI Analysis</h2>
+                <button class="modal-close" onclick="closeAIModal()">×</button>
+            </div>
+            <div class="modal-body">
+                <div class="modal-section">
+                    <h3>📊 AI Recommendation</h3>
+                    <div id="modalRecommendation"></div>
+                </div>
+                
+                <!-- User Tagging Section -->
+                <div class="tagging-section" id="taggingSection">
+                    <h4>🏷️ Your Evaluation</h4>
+                    <div class="current-tag-display" id="currentTagDisplay" style="display: none;">
+                        <span class="label">Current:</span>
+                        <span id="currentTagBadge"></span>
+                        <button class="tag-btn clear-btn" onclick="clearUserTag()">✕ Remove Tag</button>
+                    </div>
+                    <div class="tag-buttons">
+                        <button class="tag-btn shortlist-btn" id="shortlistBtn" onclick="setUserTag('Shortlist')">⭐ Shortlist</button>
+                        <button class="tag-btn eliminated-btn" id="eliminatedBtn" onclick="setUserTag('Eliminated')">🚫 Eliminated</button>
+                    </div>
+                    <div style="margin-top: 10px;">
+                        <label style="font-size: 11px; color: #888; display: block; margin-bottom: 4px;">Note (optional):</label>
+                        <textarea class="note-input" id="tagNoteInput" placeholder="Add your notes about this ZIP code..."></textarea>
+                        <button onclick="saveNote()" style="margin-top: 8px; padding: 6px 14px; background: #4a9eff; border: none; border-radius: 4px; color: white; cursor: pointer; font-size: 11px;">💾 Save Note</button>
+                    </div>
+                </div>
+                
+                <div class="modal-section">
+                    <h3>📝 Investment Synthesis</h3>
+                    <div id="modalSynthesis" class="modal-text"></div>
+                </div>
+                <div class="modal-section">
+                    <h3>🔍 Qualitative Market Analysis</h3>
+                    <div id="modalQualitative" class="modal-text"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="table-container">
+        <div class="loading" id="loading">Loading data...</div>
+        <table id="dataTable" class="hidden">
+            <thead>
+                <tr id="headerRow"></tr>
+            </thead>
+            <tbody id="tableBody"></tbody>
+        </table>
+    </div>
+    
+    <script>
+        let allData = [];
+        let usAverages = {};
+        let columns = [];
+        let sortColumn = null;
+        let sortDirection = 'asc';
+        let visibleColumns = new Set();
+        let numericFilterValues = {};
+        let categoryFilterValues = {};
+        let pinnedZips = new Set();
+        let currentModalZip = null;
+        
+        // User tags stored in localStorage: { zip: { tag: 'Shortlist'|'Eliminated', note: 'text' } }
+        let userTags = {};
+        
+        function loadUserTags() {
+            try {
+                const saved = localStorage.getItem('zipUserTags');
+                if (saved) {
+                    userTags = JSON.parse(saved);
+                }
+            } catch (e) {
+                console.error('Failed to load user tags:', e);
+                userTags = {};
+            }
+            updateTagCounts();
+        }
+        
+        function saveUserTags() {
+            try {
+                localStorage.setItem('zipUserTags', JSON.stringify(userTags));
+            } catch (e) {
+                console.error('Failed to save user tags:', e);
+            }
+            updateTagCounts();
+        }
+        
+        function updateTagCounts() {
+            const tags = Object.values(userTags);
+            const shortlistCount = tags.filter(t => t.tag === 'Shortlist').length;
+            const eliminatedCount = tags.filter(t => t.tag === 'Eliminated').length;
+            document.getElementById('shortlistCount').textContent = shortlistCount;
+            document.getElementById('eliminatedCount').textContent = eliminatedCount;
+        }
+        
+        function getUserTag(zip) {
+            return userTags[zip] || null;
+        }
+        
+        function setUserTag(tag) {
+            if (!currentModalZip) return;
+            
+            const existingNote = userTags[currentModalZip]?.note || '';
+            userTags[currentModalZip] = { 
+                tag: tag, 
+                note: existingNote,
+                timestamp: new Date().toISOString()
+            };
+            saveUserTags();
+            updateModalTagDisplay();
+            renderTable();
+            showCopyToast(`ZIP ${currentModalZip} marked as ${tag}`);
+        }
+        
+        function clearUserTag() {
+            if (!currentModalZip) return;
+            
+            delete userTags[currentModalZip];
+            saveUserTags();
+            updateModalTagDisplay();
+            renderTable();
+            showCopyToast(`Tag removed from ZIP ${currentModalZip}`);
+        }
+        
+        function saveNote() {
+            if (!currentModalZip) return;
+            
+            const note = document.getElementById('tagNoteInput').value.trim();
+            if (!userTags[currentModalZip]) {
+                // If no tag yet, just save note without tag
+                userTags[currentModalZip] = { tag: null, note: note, timestamp: new Date().toISOString() };
+            } else {
+                userTags[currentModalZip].note = note;
+                userTags[currentModalZip].timestamp = new Date().toISOString();
+            }
+            saveUserTags();
+            showCopyToast('Note saved');
+        }
+        
+        function updateModalTagDisplay() {
+            const tagData = getUserTag(currentModalZip);
+            const displayEl = document.getElementById('currentTagDisplay');
+            const badgeEl = document.getElementById('currentTagBadge');
+            const shortlistBtn = document.getElementById('shortlistBtn');
+            const eliminatedBtn = document.getElementById('eliminatedBtn');
+            const noteInput = document.getElementById('tagNoteInput');
+            
+            // Reset button states
+            shortlistBtn.classList.remove('active');
+            eliminatedBtn.classList.remove('active');
+            
+            if (tagData && tagData.tag) {
+                displayEl.style.display = 'flex';
+                const badgeClass = tagData.tag === 'Shortlist' ? 'shortlist' : 'eliminated';
+                const icon = tagData.tag === 'Shortlist' ? '⭐' : '🚫';
+                badgeEl.innerHTML = `<span class="user-tag-badge ${badgeClass}">${icon} ${tagData.tag}</span>`;
+                
+                if (tagData.tag === 'Shortlist') shortlistBtn.classList.add('active');
+                if (tagData.tag === 'Eliminated') eliminatedBtn.classList.add('active');
+            } else {
+                displayEl.style.display = 'none';
+            }
+            
+            // Load note
+            noteInput.value = tagData?.note || '';
+        }
+        
+        function formatUserTagBadge(zip) {
+            const tagData = getUserTag(zip);
+            if (!tagData || !tagData.tag) return '';
+            
+            const badgeClass = tagData.tag === 'Shortlist' ? 'shortlist' : 'eliminated';
+            const icon = tagData.tag === 'Shortlist' ? '⭐' : '🚫';
+            const noteIndicator = tagData.note ? ' 📝' : '';
+            return `<span class="user-tag-badge ${badgeClass}" title="${tagData.note || ''}">${icon}${noteIndicator}</span>`;
+        }
+        
+        function exportUserTags() {
+            const taggedZips = Object.entries(userTags).filter(([zip, data]) => data.tag);
+            
+            if (taggedZips.length === 0) {
+                alert('No tagged ZIPs to export');
+                return;
+            }
+            
+            // Create CSV content
+            let csv = 'ZIP,User_Tag,User_Note,Tagged_DateTime\n';
+            taggedZips.forEach(([zip, data]) => {
+                const note = (data.note || '').replace(/"/g, '""');
+                csv += `${zip},"${data.tag}","${note}","${data.timestamp || ''}"\n`;
+            });
+            
+            // Download as file
+            const blob = new Blob([csv], { type: 'text/csv' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `user_tags_${new Date().toISOString().split('T')[0]}.csv`;
+            a.click();
+            URL.revokeObjectURL(url);
+            
+            showCopyToast(`Exported ${taggedZips.length} tagged ZIPs`);
+        }
+        
+        // Metric definitions for tooltips
+        const metricDefinitions = {
+            'ZIP': { def: '5-digit USPS ZIP code', source: 'Zillow', url: 'https://www.zillow.com/research/data/' },
+            'City': { def: 'Primary city name associated with the ZIP code', source: 'Zillow', url: 'https://www.zillow.com/research/data/' },
+            'State': { def: 'Two-letter state abbreviation', source: 'Zillow', url: 'https://www.zillow.com/research/data/' },
+            'County': { def: 'County where the ZIP code is primarily located', source: 'Zillow', url: 'https://www.zillow.com/research/data/' },
+            'Metro': { def: 'Metropolitan Statistical Area (MSA) name', source: 'Zillow', url: 'https://www.zillow.com/research/data/' },
+            'Unlevered_Cash_Flow_ROI_%': { def: 'Annual cash flow ROI assuming 100% cash purchase. Calculated as 50% margin on annual rent divided by property value.', source: 'Calculated from Zillow ZORI/ZHVI', url: 'https://www.zillow.com/research/data/' },
+            'Unlevered_Appreciation_ROI_%': { def: 'Expected annual appreciation. Weighted avg of 3-year historical growth and Zillow 1-year forecast.', source: 'Zillow ZHVI & ZHVF', url: 'https://www.zillow.com/research/data/' },
+            'Unlevered_Total_ROI_%': { def: 'Total expected annual return = Cash Flow ROI + Appreciation ROI', source: 'Calculated', url: '' },
+            'Recent_ZHVI': { def: 'Zillow Home Value Index - Smoothed, seasonally adjusted typical home value (35th-65th percentile).', source: 'Zillow Research', url: 'https://www.zillow.com/research/zhvi-methodology-2019-deep-26226/' },
+            'Recent_ZORI': { def: 'Zillow Observed Rent Index - Smoothed measure of typical market rent, weighted to rental stock.', source: 'Zillow Research', url: 'https://www.zillow.com/research/methodology-zori-repeat-rent-27092/' },
+            'Rental_Prices_3yr_Growth_%': { def: 'Compound annual growth rate of rental prices over past 3 years.', source: 'Calculated from Zillow ZORI', url: 'https://www.zillow.com/research/data/' },
+            'Appreciation_From_History_%': { def: 'Historical appreciation: Weighted avg of annual ZHVI growth (50%/30%/20% for recent years).', source: 'Calculated from Zillow ZHVI', url: 'https://www.zillow.com/research/data/' },
+            'Appreciation_From_Forecast_%': { def: "Zillow's 1-year home value forecast growth rate.", source: 'Zillow ZHVF', url: 'https://www.zillow.com/research/data/' },
+            'ZORDI_Latest': { def: 'Zillow Observed Rental Demand Index - Current month. Higher = stronger rental demand relative to supply.', source: 'Zillow Research', url: 'https://www.zillow.com/research/data/' },
+            'ZORDI_1yr_Change': { def: 'Change in ZORDI from 12 months ago. Positive = increasing demand.', source: 'Calculated from Zillow ZORDI', url: 'https://www.zillow.com/research/data/' },
+            'ZORDI_3yr_Avg': { def: 'Average ZORDI over past 36 months. Smooths seasonal fluctuations.', source: 'Calculated from Zillow ZORDI', url: 'https://www.zillow.com/research/data/' },
+            'Rental_Vacancy_Rate_%': { def: 'Percentage of units vacant and for rent. Lower = higher demand, faster absorption.', source: 'Census ACS Table B25004', url: 'https://data.census.gov/table/ACSDT5Y2023.B25004' },
+            'Vacancy_Rate_%': { def: 'Percentage of all housing units that are vacant (any reason).', source: 'Census ACS Table B25002', url: 'https://data.census.gov/table/ACSDT5Y2023.B25002' },
+            'Population_Latest': { def: 'Total population of the ZCTA from most recent ACS.', source: 'Census ACS Table B01003', url: 'https://data.census.gov/' },
+            'Population_3yr_Ago': { def: 'Total population from 3 years prior.', source: 'Census ACS', url: 'https://data.census.gov/' },
+            'Population_5yr_Ago': { def: 'Total population from 5 years prior (may be unavailable).', source: 'Census ACS', url: 'https://data.census.gov/' },
+            'Population_3yr_Growth_%': { def: 'Percentage change in population over 3 years. Positive = growth.', source: 'Calculated from Census ACS', url: '' },
+            'Population_5yr_Growth_%': { def: 'Percentage change in population over 5 years.', source: 'Calculated from Census ACS', url: '' },
+            'HHI_Latest': { def: 'Median Household Income - Income that divides households into two equal halves.', source: 'Census ACS Table B19013', url: 'https://data.census.gov/table/ACSDT5Y2023.B19013' },
+            'HHI_3yr_Ago': { def: 'Median Household Income from 3 years prior.', source: 'Census ACS', url: 'https://data.census.gov/' },
+            'HHI_5yr_Ago': { def: 'Median Household Income from 5 years prior.', source: 'Census ACS', url: 'https://data.census.gov/' },
+            'HHI_3yr_Growth_%': { def: 'Percentage change in median HHI over 3 years (not inflation-adjusted).', source: 'Calculated from Census ACS', url: '' },
+            'HHI_5yr_Growth_%': { def: 'Percentage change in median HHI over 5 years.', source: 'Calculated from Census ACS', url: '' },
+            'Pct_Households_Over_100K': { def: 'Percentage of households with annual income ≥$100,000.', source: 'Census ACS Table B19001', url: 'https://data.census.gov/table/ACSDT5Y2023.B19001' },
+            'Poverty_Rate': { def: 'Percentage of population below federal poverty line.', source: 'Census ACS Table B17001', url: 'https://data.census.gov/table/ACSDT5Y2023.B17001' },
+            'County_Unemployment_Rate_%': { def: 'Annual avg unemployment rate for the county. % of labor force unemployed and seeking work.', source: 'USDA ERS (from BLS LAUS)', url: 'https://www.ers.usda.gov/data-products/county-level-data-sets/' },
+            'Pct_Hispanic': { def: 'Percentage identifying as Hispanic or Latino (any race).', source: 'Census ACS Table B03003', url: 'https://data.census.gov/table/ACSDT5Y2023.B03003' },
+            'Pct_White': { def: 'Percentage identifying as White alone.', source: 'Census ACS Table B02001', url: 'https://data.census.gov/table/ACSDT5Y2023.B02001' },
+            'Pct_Black': { def: 'Percentage identifying as Black or African American alone.', source: 'Census ACS Table B02001', url: 'https://data.census.gov/table/ACSDT5Y2023.B02001' },
+            'Pct_Asian': { def: 'Percentage identifying as Asian alone.', source: 'Census ACS Table B02001', url: 'https://data.census.gov/table/ACSDT5Y2023.B02001' },
+            'Pct_White_Asian': { def: 'Combined percentage White + Asian. Calculated field.', source: 'Calculated from Census ACS', url: '' },
+            'Violent_Crime_Rate_Per_100K': { def: 'Violent crimes per 100K population. Includes murder, rape, robbery, aggravated assault.', source: 'FBI UCR via DW Data', url: 'https://github.com/dw-data/US-crime-rates-2024' },
+            'Property_Crime_Rate_Per_100K': { def: 'Property crimes per 100K population. Includes burglary, larceny-theft, motor vehicle theft.', source: 'FBI UCR via DW Data', url: 'https://github.com/dw-data/US-crime-rates-2024' },
+            'Total_Crime_Rate_Per_100K': { def: 'Combined violent + property crime rate per 100K population.', source: 'Calculated from FBI UCR', url: '' },
+            'Crime_Trend': { def: 'Crime direction over 3 years: declining (>5% drop), stable (±5%), increasing (>5% rise).', source: 'Calculated from FBI UCR 2021-2024', url: '' },
+            'Crime_Pct_Change_3yr': { def: '3-year percentage change in total crime rate. Negative = crime decreasing (good). Positive = crime increasing (bad).', source: 'Calculated from FBI UCR 2021-2024', url: '' },
+            'Unemployment_vs_US_Avg': { def: 'Comparison to US avg unemployment (3.61%): below, at, or above.', source: 'Calculated', url: '' },
+            'Crime_vs_US_Avg': { def: 'Comparison to US avg crime rate (2,851/100K): below, at, above, or no data.', source: 'Calculated', url: '' },
+            'Poverty_vs_US_Avg': { def: 'Comparison to US avg poverty rate (12.63%): below, at, or above.', source: 'Calculated', url: '' },
+            'HHI_vs_US_Avg': { def: 'Comparison to US avg median HHI ($87,323): below, at, above, or no data.', source: 'Calculated', url: '' }
+        };
+        
+        // Columns that should be colored (higher is better = green)
+        const higherIsBetter = [
+            'Unlevered_Cash_Flow_ROI_%', 'Unlevered_Appreciation_ROI_%', 'Unlevered_Total_ROI_%',
+            'Rental_Prices_3yr_Growth_%', 'Appreciation_From_History_%', 'Appreciation_From_Forecast_%',
+            'Population_3yr_Growth_%', 'HHI_3yr_Growth_%', 'HHI_Latest', 'Pct_Households_Over_100K',
+            'Pct_White_Asian', 'Recent_ZHVI', 'Recent_ZORI',
+            'ZORDI_Latest', 'ZORDI_3yr_Avg', 'ZORDI_1yr_Change'
+        ];
+        
+        // Columns that should be colored (lower is better = green)
+        const lowerIsBetter = [
+            'Poverty_Rate', 'County_Unemployment_Rate_%', 
+            'Violent_Crime_Rate_Per_100K', 'Property_Crime_Rate_Per_100K', 'Total_Crime_Rate_Per_100K',
+            'Crime_Pct_Change_3yr',  // Lower = crime decreasing = better
+            'Rental_Vacancy_Rate_%', 'Vacancy_Rate_%'
+        ];
+        
+        // Columns with rainbow coloring (neutral - no good/bad, just variation)
+        const rainbowColumns = [
+            'Pct_Hispanic', 'Pct_White', 'Pct_Black', 'Pct_Asian'
+        ];
+        
+        // Text/category columns
+        const categoryColumns = ['User_Tag', 'Unemployment_vs_US_Avg', 'Crime_vs_US_Avg', 'Poverty_vs_US_Avg', 'HHI_vs_US_Avg', 'AI_Recommendation', 'AI_Model'];
+        const textColumns = ['ZIP', 'City', 'State', 'County', 'Metro', 'AI_Qualitative', 'AI_Synthesis', 'AI_Analysis_DateTime', 'AI_Prompt_Version', 'User_Note', ...categoryColumns];
+        
+        // Numeric columns for filtering
+        const numericFilterColumns = [
+            'Unlevered_Cash_Flow_ROI_%', 'Unlevered_Total_ROI_%', 'Recent_ZHVI', 'Recent_ZORI',
+            'Population_3yr_Growth_%', 'HHI_3yr_Growth_%', 'Pct_Households_Over_100K', 'Poverty_Rate',
+            'County_Unemployment_Rate_%', 'Total_Crime_Rate_Per_100K', 'Crime_Pct_Change_3yr', 'Pct_White_Asian',
+            'ZORDI_Latest', 'Rental_Vacancy_Rate_%'
+        ];
+        
+        // Default visible columns (from screenshot + rental liquidity + AI)
+        const defaultVisible = [
+            'ZIP', 'City', 'State', 'AI_Recommendation', 'Unlevered_Cash_Flow_ROI_%', 'Unlevered_Total_ROI_%',
+            'Recent_ZHVI', 'Recent_ZORI', 'Population_3yr_Growth_%', 'HHI_3yr_Growth_%',
+            'Pct_Households_Over_100K', 'Poverty_Rate', 'Pct_Asian', 'Pct_White_Asian',
+            'Total_Crime_Rate_Per_100K', 'Crime_Pct_Change_3yr', 'HHI_Latest',
+            'ZORDI_Latest', 'Rental_Vacancy_Rate_%'
+        ];
+        
+        function toggleSection(header) {
+            header.classList.toggle('collapsed');
+            const content = header.nextElementSibling;
+            content.classList.toggle('collapsed');
+        }
+        
+        async function loadData() {
+            try {
+                const dataResponse = await fetch('../Data/master_zip_data.csv?v=' + Date.now());
+                const dataText = await dataResponse.text();
+                const dataRows = dataText.trim().split('\n');
+                columns = parseCSVRow(dataRows[0]);
+                
+                allData = dataRows.slice(1).map(row => {
+                    const values = parseCSVRow(row);
+                    const obj = {};
+                    columns.forEach((col, i) => {
+                        obj[col] = values[i];
+                    });
+                    return obj;
+                });
+                
+                const avgResponse = await fetch('../Data/us_averages_reference.csv?v=' + Date.now());
+                const avgText = await avgResponse.text();
+                const avgRows = avgText.trim().split('\n').slice(1);
+                avgRows.forEach(row => {
+                    const [metric, mean, median] = row.split(',');
+                    usAverages[metric] = { mean: parseFloat(mean), median: parseFloat(median) };
+                });
+                
+                columns.forEach(col => {
+                    if (defaultVisible.includes(col)) {
+                        visibleColumns.add(col);
+                    }
+                });
+                
+                // Load user tags from localStorage
+                loadUserTags();
+                
+                setupFilters();
+                setupUserTagFilter();
+                setupColumnToggles();
+                renderTable();
+                updateStats();
+                updateFilterSummary();
+                
+                document.getElementById('loading').classList.add('hidden');
+                document.getElementById('dataTable').classList.remove('hidden');
+                
+            } catch (error) {
+                document.getElementById('loading').textContent = 'Error loading data: ' + error.message;
+            }
+        }
+        
+        function parseCSVRow(row) {
+            const result = [];
+            let current = '';
+            let inQuotes = false;
+            
+            for (let i = 0; i < row.length; i++) {
+                const char = row[i];
+                if (char === '"') {
+                    inQuotes = !inQuotes;
+                } else if (char === ',' && !inQuotes) {
+                    result.push(current.trim());
+                    current = '';
+                } else {
+                    current += char;
+                }
+            }
+            result.push(current.trim());
+            return result;
+        }
+        
+        function setupFilters() {
+            // Numeric filters
+            const numericContainer = document.getElementById('numericFilters');
+            numericFilterColumns.forEach(col => {
+                if (columns.includes(col)) {
+                    const group = document.createElement('div');
+                    group.className = 'control-group';
+                    group.innerHTML = `
+                        <label>${formatColumnName(col)}:</label>
+                        <input type="number" id="min_${col}" placeholder="Min" step="any">
+                        <input type="number" id="max_${col}" placeholder="Max" step="any">
+                    `;
+                    numericContainer.appendChild(group);
+                    
+                    group.querySelectorAll('input').forEach(input => {
+                        input.addEventListener('input', () => {
+                            renderTable();
+                            updateFilterSummary();
+                        });
+                    });
+                }
+            });
+            
+            // Category filters
+            const categoryContainer = document.getElementById('categoryFilters');
+            categoryColumns.forEach(col => {
+                if (columns.includes(col)) {
+                    const values = [...new Set(allData.map(r => r[col]).filter(v => v && v !== ''))];
+                    const group = document.createElement('div');
+                    group.className = 'control-group';
+                    group.innerHTML = `
+                        <label>${formatColumnName(col)}:</label>
+                        <select id="filter_${col}">
+                            <option value="">All</option>
+                            ${values.map(v => `<option value="${v}">${v}</option>`).join('')}
+                        </select>
+                    `;
+                    categoryContainer.appendChild(group);
+                    
+                    group.querySelector('select').addEventListener('change', () => {
+                        renderTable();
+                        updateFilterSummary();
+                    });
+                }
+            });
+        }
+        
+        function setupUserTagFilter() {
+            // Add User_Tag filter to category filters (it's localStorage-based, not from CSV)
+            const categoryContainer = document.getElementById('categoryFilters');
+            const group = document.createElement('div');
+            group.className = 'control-group';
+            group.innerHTML = `
+                <label>🏷️ User Tag:</label>
+                <select id="filter_User_Tag">
+                    <option value="">All</option>
+                    <option value="Shortlist">⭐ Shortlist</option>
+                    <option value="Eliminated">🚫 Eliminated</option>
+                    <option value="Untagged">Untagged</option>
+                </select>
+            `;
+            categoryContainer.insertBefore(group, categoryContainer.firstChild);
+            
+            group.querySelector('select').addEventListener('change', () => {
+                renderTable();
+                updateFilterSummary();
+            });
+            
+            // Add City filter
+            const cities = [...new Set(allData.map(r => r.City).filter(v => v && v !== ''))].sort();
+            const cityGroup = document.createElement('div');
+            cityGroup.className = 'control-group';
+            cityGroup.innerHTML = `
+                <label>🏙️ City:</label>
+                <select id="filter_City">
+                    <option value="">All (${cities.length} cities)</option>
+                    ${cities.map(c => `<option value="${c}">${c}</option>`).join('')}
+                </select>
+            `;
+            categoryContainer.insertBefore(cityGroup, categoryContainer.firstChild);
+            
+            cityGroup.querySelector('select').addEventListener('change', () => {
+                renderTable();
+                updateFilterSummary();
+            });
+        }
+        
+        function setupColumnToggles() {
+            const container = document.getElementById('columnToggles');
+            columns.forEach(col => {
+                const label = document.createElement('label');
+                const checkbox = document.createElement('input');
+                checkbox.type = 'checkbox';
+                checkbox.checked = visibleColumns.has(col);
+                checkbox.addEventListener('change', () => {
+                    if (checkbox.checked) {
+                        visibleColumns.add(col);
+                    } else {
+                        visibleColumns.delete(col);
+                    }
+                    renderTable();
+                });
+                label.appendChild(checkbox);
+                label.appendChild(document.createTextNode(formatColumnName(col)));
+                container.appendChild(label);
+            });
+        }
+        
+        function formatColumnName(col) {
+            return col.replace(/_/g, ' ').replace(/Pct/g, '%').replace(/Per 100K/g, '/100K').replace(/ %/g, '%');
+        }
+        
+        function getColorForValue(value, column) {
+            if (textColumns.includes(column) || value === '' || value === 'no data' || isNaN(parseFloat(value))) {
+                return null;
+            }
+            
+            const numValue = parseFloat(value);
+            const avg = usAverages[column]?.mean;
+            
+            if (avg === undefined || avg === null || isNaN(avg)) return null;
+            
+            const higherBetter = higherIsBetter.includes(column);
+            const lowerBetter = lowerIsBetter.includes(column);
+            const isRainbow = rainbowColumns.includes(column);
+            
+            // Rainbow coloring for demographic columns (no good/bad judgment)
+            if (isRainbow) {
+                // Map value 0-100 to hue 0-300 (red -> yellow -> green -> cyan -> blue -> magenta)
+                const hue = Math.min(300, Math.max(0, (numValue / 100) * 300));
+                return `hsl(${hue}, 70%, 75%)`;
+            }
+            
+            if (!higherBetter && !lowerBetter) return null;
+            
+            let deviation = (numValue - avg) / (Math.abs(avg) * 0.5 || 1);
+            deviation = Math.max(-2, Math.min(2, deviation));
+            
+            if (lowerBetter) {
+                deviation = -deviation;
+            }
+            
+            let r, g, b;
+            if (deviation < 0) {
+                const intensity = 1 + deviation / 2;
+                r = 255;
+                g = Math.round(120 + 135 * intensity);
+                b = Math.round(120 + 135 * intensity);
+            } else {
+                const intensity = deviation / 2;
+                r = Math.round(255 - 135 * intensity);
+                g = Math.round(255 - 35 * intensity);
+                b = Math.round(255 - 135 * intensity);
+            }
+            
+            return `rgb(${r}, ${g}, ${b})`;
+        }
+        
+        function getFilteredData() {
+            const search = document.getElementById('searchInput').value.toLowerCase();
+            
+            return allData.filter(row => {
+                // Search filter
+                if (search) {
+                    const searchFields = [row.ZIP, row.City, row.State, row.County, row.Metro].join(' ').toLowerCase();
+                    if (!searchFields.includes(search)) return false;
+                }
+                
+                // Numeric filters
+                for (const col of numericFilterColumns) {
+                    const minInput = document.getElementById(`min_${col}`);
+                    const maxInput = document.getElementById(`max_${col}`);
+                    if (minInput && maxInput) {
+                        const minVal = parseFloat(minInput.value);
+                        const maxVal = parseFloat(maxInput.value);
+                        const cellVal = parseFloat(row[col]);
+                        
+                        if (!isNaN(minVal) && (isNaN(cellVal) || cellVal < minVal)) return false;
+                        if (!isNaN(maxVal) && (isNaN(cellVal) || cellVal > maxVal)) return false;
+                    }
+                }
+                
+                // Category filters (excluding User_Tag which is handled separately)
+                for (const col of categoryColumns) {
+                    if (col === 'User_Tag') continue; // Handle separately
+                    const select = document.getElementById(`filter_${col}`);
+                    if (select && select.value && row[col] !== select.value) return false;
+                }
+                
+                // User Tag filter (from localStorage)
+                const userTagFilter = document.getElementById('filter_User_Tag');
+                if (userTagFilter && userTagFilter.value) {
+                    const tagData = getUserTag(row.ZIP);
+                    const rowTag = tagData?.tag || null;
+                    
+                    if (userTagFilter.value === 'Untagged') {
+                        if (rowTag) return false;
+                    } else {
+                        if (rowTag !== userTagFilter.value) return false;
+                    }
+                }
+                
+                // City filter
+                const cityFilter = document.getElementById('filter_City');
+                if (cityFilter && cityFilter.value && row.City !== cityFilter.value) {
+                    return false;
+                }
+                
+                return true;
+            }).sort((a, b) => {
+                if (!sortColumn) return 0;
+                
+                let aVal = a[sortColumn];
+                let bVal = b[sortColumn];
+                
+                const aNum = parseFloat(aVal);
+                const bNum = parseFloat(bVal);
+                
+                if (!isNaN(aNum) && !isNaN(bNum)) {
+                    return sortDirection === 'asc' ? aNum - bNum : bNum - aNum;
+                }
+                
+                aVal = aVal || '';
+                bVal = bVal || '';
+                return sortDirection === 'asc' ? aVal.localeCompare(bVal) : bVal.localeCompare(aVal);
+            });
+        }
+        
+        function renderTable() {
+            const visibleCols = columns.filter(c => visibleColumns.has(c));
+            
+            const headerRow = document.getElementById('headerRow');
+            headerRow.innerHTML = '';
+            visibleCols.forEach(col => {
+                const th = document.createElement('th');
+                const def = metricDefinitions[col];
+                let infoHtml = '';
+                if (def) {
+                    const urlHtml = def.url ? `<a href="${def.url}" target="_blank">↗ Source</a>` : '';
+                    infoHtml = `<span class="info-icon">ⓘ<div class="tooltip">
+                        <div class="tooltip-title">${col}</div>
+                        ${def.def}
+                        <div class="tooltip-source">${def.source} ${urlHtml}</div>
+                    </div></span>`;
+                }
+                th.innerHTML = formatColumnName(col) + infoHtml + '<span class="sort-arrow">↕</span>';
+                th.addEventListener('click', (e) => {
+                    if (!e.target.classList.contains('info-icon') && !e.target.closest('.info-icon')) {
+                        sortByColumn(col);
+                    }
+                });
+                if (sortColumn === col) {
+                    th.classList.add('sorted');
+                    th.querySelector('.sort-arrow').textContent = sortDirection === 'asc' ? '↑' : '↓';
+                }
+                headerRow.appendChild(th);
+            });
+            
+            const filteredData = getFilteredData();
+            
+            const tbody = document.getElementById('tableBody');
+            tbody.innerHTML = '';
+            
+            // US Average row
+            const avgRow = document.createElement('tr');
+            avgRow.className = 'us-avg-row';
+            visibleCols.forEach(col => {
+                const td = document.createElement('td');
+                if (col === 'ZIP') {
+                    td.textContent = '★ US AVG';
+                } else if (usAverages[col]) {
+                    td.textContent = formatValue(usAverages[col].mean, col);
+                } else {
+                    td.textContent = '-';
+                }
+                avgRow.appendChild(td);
+            });
+            tbody.appendChild(avgRow);
+            
+            // Pinned rows
+            const pinnedData = allData.filter(row => pinnedZips.has(row.ZIP));
+            let pinnedTopOffset = 76; // After header (38px) and US avg (38px)
+            pinnedData.forEach((row, idx) => {
+                const tr = document.createElement('tr');
+                tr.className = 'pinned-row';
+                tr.style.top = (pinnedTopOffset + idx * 36) + 'px';
+                visibleCols.forEach((col, colIdx) => {
+                    const td = document.createElement('td');
+                    const value = row[col];
+                    
+                    if (col === 'ZIP') {
+                        td.innerHTML = `<button class="unpin-btn" onclick="unpinZipCode('${row.ZIP}')" title="Unpin">✕</button>📌 ${row.ZIP}<button class="copy-btn" onclick="copyRowData('${row.ZIP}')" title="Copy row data">📋</button>`;
+                    } else if (col === 'AI_Recommendation') {
+                        td.innerHTML = formatRecBadge(value || 'Not evaluated', row.ZIP);
+                    } else {
+                        td.textContent = formatValue(value, col);
+                    }
+                    
+                    if (textColumns.includes(col)) {
+                        td.className = 'text-cell';
+                    } else {
+                        td.className = 'numeric-cell';
+                        const color = getColorForValue(value, col);
+                        if (color) {
+                            td.style.backgroundColor = color;
+                            td.style.color = '#000';
+                        }
+                    }
+                    tr.appendChild(td);
+                });
+                tbody.appendChild(tr);
+            });
+            
+            // Data rows (exclude already pinned)
+            filteredData.filter(row => !pinnedZips.has(row.ZIP)).forEach(row => {
+                const tr = document.createElement('tr');
+                visibleCols.forEach(col => {
+                    const td = document.createElement('td');
+                    const value = row[col];
+                    
+                    if (col === 'ZIP') {
+                        const isPinned = pinnedZips.has(row.ZIP);
+                        td.innerHTML = `<button class="pin-btn" onclick="togglePin('${row.ZIP}')" title="Pin to top">${isPinned ? '📌' : '📍'}</button>${value}<button class="copy-btn" onclick="copyRowData('${row.ZIP}')" title="Copy row data">📋</button>`;
+                    } else if (col === 'AI_Recommendation') {
+                        td.innerHTML = formatRecBadge(value || 'Not evaluated', row.ZIP);
+                    } else {
+                        td.textContent = formatValue(value, col);
+                    }
+                    
+                    if (textColumns.includes(col)) {
+                        td.className = 'text-cell';
+                    } else {
+                        td.className = 'numeric-cell';
+                        const color = getColorForValue(value, col);
+                        if (color) {
+                            td.style.backgroundColor = color;
+                            td.style.color = '#000';
+                        }
+                    }
+                    tr.appendChild(td);
+                });
+                tbody.appendChild(tr);
+            });
+            
+            document.getElementById('filteredCount').textContent = filteredData.length.toLocaleString();
+            
+            // Update filtered stats
+            if (filteredData.length > 0) {
+                const cashFlows = filteredData.map(r => parseFloat(r['Unlevered_Cash_Flow_ROI_%'])).filter(v => !isNaN(v));
+                const avgCF = cashFlows.length > 0 ? cashFlows.reduce((a, b) => a + b, 0) / cashFlows.length : 0;
+                document.getElementById('avgCashFlow').textContent = avgCF.toFixed(1) + '%';
+                
+                const totalROIs = filteredData.map(r => parseFloat(r['Unlevered_Total_ROI_%'])).filter(v => !isNaN(v));
+                const avgROI = totalROIs.length > 0 ? totalROIs.reduce((a, b) => a + b, 0) / totalROIs.length : 0;
+                document.getElementById('avgTotalROI').textContent = avgROI.toFixed(1) + '%';
+            }
+        }
+        
+        function formatValue(value, column) {
+            if (value === '' || value === undefined || value === null || value === 'no data') {
+                return '-';
+            }
+            
+            // ZIP codes - no formatting, just return as-is
+            if (column === 'ZIP') {
+                return value;
+            }
+            
+            const num = parseFloat(value);
+            if (isNaN(num)) return value;
+            
+            if (column.includes('ZHVI') || column.includes('HHI') && !column.includes('%') && !column.includes('Growth')) {
+                return '$' + num.toLocaleString(undefined, { maximumFractionDigits: 0 });
+            }
+            if (column.includes('ZORI')) {
+                return '$' + num.toLocaleString(undefined, { maximumFractionDigits: 0 });
+            }
+            if (column.includes('Per_100K')) {
+                return num.toLocaleString(undefined, { maximumFractionDigits: 0 });
+            }
+            if (column.includes('%') || column.includes('Pct') || column.includes('Rate') || column.includes('Growth')) {
+                return num.toFixed(1) + '%';
+            }
+            if (column.includes('Population')) {
+                return num.toLocaleString(undefined, { maximumFractionDigits: 0 });
+            }
+            
+            return num.toLocaleString(undefined, { maximumFractionDigits: 2 });
+        }
+        
+        function sortByColumn(column) {
+            if (sortColumn === column) {
+                sortDirection = sortDirection === 'asc' ? 'desc' : 'asc';
+            } else {
+                sortColumn = column;
+                sortDirection = 'desc';
+            }
+            renderTable();
+        }
+        
+        function updateStats() {
+            document.getElementById('totalCount').textContent = allData.length.toLocaleString();
+        }
+        
+        function updateFilterSummary() {
+            const summary = document.getElementById('filterSummary');
+            const filteredData = getFilteredData();
+            const badges = [];
+            
+            // Total matching
+            badges.push(`<div class="filter-badge highlight"><span>Total Matching:</span><span class="count">${filteredData.length.toLocaleString()}</span></div>`);
+            
+            // Search
+            const search = document.getElementById('searchInput').value;
+            if (search) {
+                badges.push(`<div class="filter-badge"><span>Search:</span><span class="count">"${search}"</span></div>`);
+            }
+            
+            // Numeric filters
+            for (const col of numericFilterColumns) {
+                const minInput = document.getElementById(`min_${col}`);
+                const maxInput = document.getElementById(`max_${col}`);
+                if (minInput && maxInput) {
+                    const minVal = minInput.value;
+                    const maxVal = maxInput.value;
+                    if (minVal || maxVal) {
+                        let range = '';
+                        if (minVal && maxVal) range = `${minVal} - ${maxVal}`;
+                        else if (minVal) range = `≥ ${minVal}`;
+                        else if (maxVal) range = `≤ ${maxVal}`;
+                        badges.push(`<div class="filter-badge"><span>${formatColumnName(col)}:</span><span class="count">${range}</span></div>`);
+                    }
+                }
+            }
+            
+            // Category filters
+            for (const col of categoryColumns) {
+                if (col === 'User_Tag') continue; // Handle below
+                const select = document.getElementById(`filter_${col}`);
+                if (select && select.value) {
+                    badges.push(`<div class="filter-badge"><span>${formatColumnName(col)}:</span><span class="count">${select.value}</span></div>`);
+                }
+            }
+            
+            // User Tag filter (special handling)
+            const userTagSelect = document.getElementById('filter_User_Tag');
+            if (userTagSelect && userTagSelect.value) {
+                const icon = userTagSelect.value === 'Shortlist' ? '⭐' : userTagSelect.value === 'Eliminated' ? '🚫' : '';
+                badges.push(`<div class="filter-badge"><span>🏷️ User Tag:</span><span class="count">${icon} ${userTagSelect.value}</span></div>`);
+            }
+            
+            // City filter
+            const citySelect = document.getElementById('filter_City');
+            if (citySelect && citySelect.value) {
+                badges.push(`<div class="filter-badge"><span>🏙️ City:</span><span class="count">${citySelect.value}</span></div>`);
+            }
+            
+            summary.innerHTML = badges.join('');
+            document.getElementById('summaryQuick').textContent = `${filteredData.length.toLocaleString()} ZIPs matching`;
+        }
+        
+        function resetFilters() {
+            document.getElementById('searchInput').value = '';
+            
+            for (const col of numericFilterColumns) {
+                const minInput = document.getElementById(`min_${col}`);
+                const maxInput = document.getElementById(`max_${col}`);
+                if (minInput) minInput.value = '';
+                if (maxInput) maxInput.value = '';
+            }
+            
+            for (const col of categoryColumns) {
+                const select = document.getElementById(`filter_${col}`);
+                if (select) select.value = '';
+            }
+            
+            // Also reset custom filters (set up separately)
+            const userTagSelect = document.getElementById('filter_User_Tag');
+            if (userTagSelect) userTagSelect.value = '';
+            const citySelect = document.getElementById('filter_City');
+            if (citySelect) citySelect.value = '';
+            
+            sortColumn = null;
+            renderTable();
+            updateFilterSummary();
+        }
+        
+        function pinZipCode() {
+            const input = document.getElementById('pinZipInput');
+            const zip = input.value.trim().padStart(5, '0');
+            
+            if (!zip || zip.length < 5) {
+                alert('Please enter a valid ZIP code');
+                return;
+            }
+            
+            // Find the ZIP in data
+            const found = allData.find(row => row.ZIP === zip || row.ZIP === input.value.trim());
+            if (!found) {
+                alert(`ZIP code ${zip} not found in dataset`);
+                return;
+            }
+            
+            pinnedZips.add(found.ZIP);
+            input.value = '';
+            updatePinnedCount();
+            renderTable();
+        }
+        
+        function unpinZipCode(zip) {
+            pinnedZips.delete(zip);
+            updatePinnedCount();
+            renderTable();
+        }
+        
+        function togglePin(zip) {
+            if (pinnedZips.has(zip)) {
+                pinnedZips.delete(zip);
+            } else {
+                pinnedZips.add(zip);
+            }
+            updatePinnedCount();
+            renderTable();
+        }
+        
+        function updatePinnedCount() {
+            document.getElementById('pinnedCount').textContent = pinnedZips.size;
+        }
+        
+        function copyRowData(zip) {
+            const row = allData.find(r => r.ZIP === zip);
+            if (!row) return;
+            
+            const visibleCols = columns.filter(c => visibleColumns.has(c));
+            const parts = [];
+            
+            visibleCols.forEach(col => {
+                if (col === 'ZIP') return; // Skip ZIP, it's obvious
+                const value = row[col];
+                const formattedValue = formatValue(value, col);
+                if (formattedValue && formattedValue !== '-') {
+                    parts.push(`${formatColumnName(col)}: ${formattedValue}`);
+                }
+            });
+            
+            const text = `ZIP ${row.ZIP} (${row.City}, ${row.State})\n${parts.join(' | ')}`;
+            
+            navigator.clipboard.writeText(text).then(() => {
+                showCopyToast(`Copied ZIP ${row.ZIP} data to clipboard`);
+            }).catch(err => {
+                console.error('Failed to copy:', err);
+            });
+        }
+        
+        function showCopyToast(message) {
+            // Remove existing toast
+            const existing = document.querySelector('.copy-toast');
+            if (existing) existing.remove();
+            
+            const toast = document.createElement('div');
+            toast.className = 'copy-toast';
+            toast.textContent = message;
+            document.body.appendChild(toast);
+            
+            setTimeout(() => toast.remove(), 2000);
+        }
+        
+        function showAIModal(zip) {
+            const row = allData.find(r => r.ZIP === zip);
+            if (!row) return;
+            
+            currentModalZip = zip;
+            
+            document.getElementById('modalTitle').textContent = `AI Analysis: ${zip} (${row.City}, ${row.State})`;
+            
+            const rec = row.AI_Recommendation || 'Not evaluated';
+            const recClass = getRecBadgeClass(rec);
+            const userTagBadge = formatUserTagBadge(zip);
+            document.getElementById('modalRecommendation').innerHTML = `<span class="rec-badge ${recClass}">${rec}</span>${userTagBadge}`;
+            
+            document.getElementById('modalSynthesis').innerHTML = formatMarkdown(row.AI_Synthesis || 'Not evaluated');
+            document.getElementById('modalQualitative').innerHTML = formatMarkdown(row.AI_Qualitative || 'Not evaluated');
+            
+            // Update tagging UI
+            updateModalTagDisplay();
+            
+            document.getElementById('aiModal').style.display = 'block';
+            document.body.style.overflow = 'hidden';
+        }
+        
+        function closeAIModal() {
+            document.getElementById('aiModal').style.display = 'none';
+            document.body.style.overflow = '';
+            currentModalZip = null;
+        }
+        
+        function closeModalOnOverlay(event) {
+            if (event.target.id === 'aiModal') {
+                closeAIModal();
+            }
+        }
+        
+        function formatMarkdown(text) {
+            if (!text || text === 'Not evaluated') return '<em>Not evaluated</em>';
+            
+            let html = text
+                // First, preserve existing <br> tags by converting to placeholder
+                .replace(/<br>/gi, '{{BR}}')
+                // Escape HTML (but not our placeholders)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                // Restore br placeholders
+                .replace(/\{\{BR\}\}/g, '<br>')
+                // Headers with numbers (## 1. Title or ### 1. Title)
+                .replace(/##\s*(\d+\.)\s*(.+?)(?=<br>|$)/g, '<h3 class="section-header">$1 $2</h3>')
+                // Headers (## Title)
+                .replace(/##\s*(.+?)(?=<br>|$)/g, '<h3 class="section-header">$1</h3>')
+                // Bold (**text**) - handle multi-word bold
+                .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+                // Italic (*text*) - be careful not to match bullet points
+                .replace(/\*([^*\s][^*]*[^*\s])\*/g, '<em>$1</em>')
+                // Bullet points (- item or * item at start of line/after br)
+                .replace(/(<br>)\s*[-•]\s+/g, '$1<span class="bullet">•</span> ')
+                .replace(/(<br>)\s*\*\s+/g, '$1<span class="bullet">•</span> ')
+                // Clean up excessive breaks
+                .replace(/(<br>){4,}/g, '<br><br><br>')
+                // Add spacing after headers
+                .replace(/<\/h3><br>/g, '</h3>')
+                .replace(/<\/h4><br>/g, '</h4>');
+            
+            return html;
+        }
+        
+        function getRecBadgeClass(rec) {
+            if (!rec) return 'not-eval';
+            const lower = rec.toLowerCase();
+            // v2.0 categories
+            if (lower.includes('shortlist') && lower.includes('cash')) return 'rec-cashflow';
+            if (lower.includes('shortlist') && lower.includes('appreciation')) return 'rec-appreciation';
+            if (lower.includes('shortlist')) return 'rec-cashflow';  // Default shortlist
+            if (lower.includes('close') || lower.includes('not quite')) return 'rec-close';
+            if (lower.includes('eliminated')) return 'rec-eliminated';
+            if (lower.includes('not eval')) return 'not-eval';
+            if (lower.includes('needs')) return 'needs-review';
+            // Legacy support
+            if (lower.includes('aligned')) return 'rec-cashflow';
+            if (lower.includes('niche')) return 'rec-close';
+            if (lower.includes('avoid')) return 'rec-eliminated';
+            return 'not-eval';
+        }
+        
+        function formatRecBadge(rec, zip) {
+            const badgeClass = getRecBadgeClass(rec);
+            const userTagBadge = formatUserTagBadge(zip);
+            return `<span class="rec-badge ${badgeClass}" onclick="showAIModal('${zip}')" title="Click for details">${rec}</span>${userTagBadge}`;
+        }
+        
+        // Close modal on Escape key
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') closeAIModal();
+        });
+        
+        document.getElementById('searchInput').addEventListener('input', () => {
+            renderTable();
+            updateFilterSummary();
+        });
+        
+        document.getElementById('pinZipInput').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                pinZipCode();
+            }
+        });
+        
+        // Handle tooltip positioning for fixed position
+        document.addEventListener('mouseover', (e) => {
+            const infoIcon = e.target.closest('.info-icon');
+            if (infoIcon) {
+                const tooltip = infoIcon.querySelector('.tooltip');
+                if (tooltip) {
+                    const rect = infoIcon.getBoundingClientRect();
+                    tooltip.style.display = 'block';
+                    tooltip.style.left = (rect.left + rect.width/2 - 140) + 'px';
+                    tooltip.style.top = (rect.top - tooltip.offsetHeight - 10) + 'px';
+                }
+            }
+        });
+        
+        document.addEventListener('mouseout', (e) => {
+            const infoIcon = e.target.closest('.info-icon');
+            if (infoIcon) {
+                const tooltip = infoIcon.querySelector('.tooltip');
+                if (tooltip) {
+                    tooltip.style.display = 'none';
+                }
+            }
+        });
+        
+        loadData();
+    </script>
+</body>
+</html>
